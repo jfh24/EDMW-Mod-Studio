@@ -263,7 +263,6 @@ public sealed partial class MainForm : Form
         {
             MedievalWindowChrome.Apply(this);
             UpdateMaximizedBounds();
-            if (!_verificationMode) WindowState = FormWindowState.Maximized;
         };
 
         MedievalTheme.StyleTextInput(_nameBox);
@@ -453,7 +452,7 @@ public sealed partial class MainForm : Form
             StartMapLanReceiver();
             BeginInvoke(new Action(() =>
             {
-                MaximizeToCurrentScreen();
+                FitWindowToWorkingArea();
                 UpdateMaximizeWindowButton();
                 if (_activeView == AppView.MapGenerator) MatchMapRegionToDrawableSquare();
                 _toolbarHideAfterUtc = DateTime.UtcNow.AddMilliseconds(700);
@@ -509,8 +508,6 @@ public sealed partial class MainForm : Form
             };
             _workspaceHost.Controls.Add(_civilizationEditorView);
         }
-        if (view != AppView.Home && !_verificationMode)
-            MaximizeToCurrentScreen();
 
         Control? targetView = view switch
         {
@@ -2170,7 +2167,8 @@ public sealed partial class MainForm : Form
             // Keep both export choices and Friends directly accessible on the
             // supported 1200-pixel workspace; icon actions retain their labels
             // for tooltips and accessibility.
-            var compact = strip.ClientSize.Width < 1500 && _activeView == AppView.MapGenerator;
+            // The full labels need about 1750 pixels before items start to overflow.
+            var compact = strip.ClientSize.Width < 1760 && _activeView == AppView.MapGenerator;
             studioLabel.Visible = !compact;
             foreach (var action in new[] { newButton, openButton, saveButton })
                 action.DisplayStyle = compact ? ToolStripItemDisplayStyle.Image : ToolStripItemDisplayStyle.ImageAndText;
@@ -2269,16 +2267,16 @@ public sealed partial class MainForm : Form
         MaximizedBounds = Screen.FromHandle(Handle).Bounds;
     }
 
-    private void MaximizeToCurrentScreen()
+    private void FitWindowToWorkingArea()
     {
-        if (!IsHandleCreated) return;
+        if (WindowState != FormWindowState.Normal) return;
 
-        UpdateMaximizedBounds();
-        var targetBounds = Screen.FromHandle(Handle).Bounds;
-        if (WindowState == FormWindowState.Maximized && Bounds == targetBounds) return;
-
-        WindowState = FormWindowState.Normal;
-        WindowState = FormWindowState.Maximized;
+        // The default size can exceed small or highly scaled displays.
+        var area = Screen.FromHandle(Handle).WorkingArea;
+        Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+        Location = new Point(
+            Math.Max(area.Left, area.Left + (area.Width - Width) / 2),
+            Math.Max(area.Top, area.Top + (area.Height - Height) / 2));
     }
 
     private void UpdateMaximizeWindowButton()
