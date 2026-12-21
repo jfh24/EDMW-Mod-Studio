@@ -2188,7 +2188,9 @@ public sealed partial class MainForm : Form
         }
         _centerToolbarActions = CenterPrimaryActions;
         strip.SizeChanged += (_, _) => CenterPrimaryActions();
-        strip.HandleCreated += (_, _) => BeginInvoke(CenterPrimaryActions);
+        // An overflowing toolbar can create its handle before the form has one, so
+        // post through the toolbar itself rather than the form.
+        strip.HandleCreated += (_, _) => strip.BeginInvoke(CenterPrimaryActions);
         return strip;
     }
 
